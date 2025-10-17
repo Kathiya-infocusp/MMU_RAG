@@ -1,0 +1,10 @@
+.ipynb_checkpoints/* 
+__pycache__/* 
+.venv
+
+.env
+requirements_new.txt 
+rouge_evaluator.py 
+t2t_val.jsonl 
+Untitled-1.ipynb
+
