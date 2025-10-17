@@ -206,9 +206,18 @@ class AnswerGenerator:
             )
 
         elif query_type == "UNKNOWN":
-            user_instructions = (
-                "Try to interpret the question using the context. If it's unclear, mention that, and answer based on best judgment."
-            )
+            prompt = f"""<|system|>
+You are a helpful AI assistant. Use the provided context to answer the question accurately and concisely. If the context doesn't contain enough information, acknowledge that and provide the best answer you can based on what's available.
+</s>
+<|user|>
+Context:
+{context}
+
+Question: {query}
+</s>
+<|assistant|>
+"""
+            return prompt
         
         # Default prompt structure
         prompt = f"""<|system|>
@@ -241,11 +250,12 @@ class AnswerGenerator:
 
 
         catagory = self.classify_query_type(query)
+        # catagory = "UNKNOWN"
         
         prompt = self.create_prompt(query, context,catagory)
         
         # Tokenize
-        inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048)
+        inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=4096)
         inputs = {k: v.to(self.device) for k, v in inputs.items()}
         
         # Generate
@@ -279,9 +289,10 @@ class AnswerGenerator:
         self.load_model()
 
         catagory = self.classify_query_type(query)
+        # catagory = "UNKNOWN"
         
         prompt = self.create_prompt(query, context, catagory)
-        inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048)
+        inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=4096)
         inputs = {k: v.to(self.device) for k, v in inputs.items()}
 
         # Setup the streamer

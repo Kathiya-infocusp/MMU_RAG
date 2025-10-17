@@ -110,7 +110,7 @@ class RAGPipeline:
         """Execute a query using API retrieval (no indexing required)"""
         # Retrieve relevant chunks from API
         logger.info(f"Processing API query: {query[:100]}...")
-        chunks = self.retriever.retrieve_from_api(query,max_total_tokens=4096)
+        chunks = self.retriever.retrieve_from_api(query,max_total_tokens=2048)
         
         if not chunks:
             logger.warning("No relevant chunks found from API")
@@ -193,7 +193,7 @@ class RAGPipeline:
             if "</think>" in chunk_text: 
                 think_tag=True
                 chunk_text = chunk_text.split('</think>')[-1]
-                
+
             if think_tag:
                 # pre_think,post_think = accumulated_answer.split('</think>',1) 
                 pre_think = ""
@@ -211,11 +211,12 @@ class RAGPipeline:
             }
         
         if think_tag:
-            pre_think,post_think = accumulated_answer.split('</think>',1)
+            post_think = accumulated_answer.split('</think>')[-1]
         else:
-            pre_think = accumulated_answer
+            # pre_think = accumulated_answer
             post_think = ""
         # Final message with complete flag
+
         yield {
             "intermediate_steps": None,
             "final_report": post_think,
