@@ -110,7 +110,7 @@ class RAGPipeline:
         """Execute a query using API retrieval (no indexing required)"""
         # Retrieve relevant chunks from API
         logger.info(f"Processing API query: {query[:100]}...")
-        chunks = self.retriever.retrieve_from_api(query,max_total_tokens=2048)
+        chunks = self.retriever.retrieve_from_api(query,max_total_tokens=self.config.MAX_NEW_TOKENS)
         
         if not chunks:
             logger.warning("No relevant chunks found from API")
@@ -142,7 +142,7 @@ class RAGPipeline:
         """Execute query with streaming response using API retrieval"""
         # Retrieve relevant chunks from API
         logger.info(f"Processing streaming API query: {query[:100]}...")
-        chunks = self.retriever.retrieve_from_api(query,max_total_tokens=4096)
+        chunks = self.retriever.retrieve_from_api(query,max_total_tokens=self.config.MAX_NEW_TOKENS)
         
         # Prepare citations as array of URLs
         citations = [chunk.get("url", "Unknown") for chunk in chunks]
