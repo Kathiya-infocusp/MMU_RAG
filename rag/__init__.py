@@ -10,6 +10,7 @@ from .chunker import DocumentChunker
 # from .indexer import FAISSIndexer
 from .retriever import Retriever
 from .generator import AnswerGenerator
+from .prompts import ClassificationPrompt, AnsweringPrompt
 
 __all__ = [
     'RAGPipeline',

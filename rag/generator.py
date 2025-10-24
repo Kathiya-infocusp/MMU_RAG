@@ -4,6 +4,7 @@ from threading import Thread
 from typing import List, Dict, Generator
 import logging
 import os 
+from .prompts import ClassificationPrompt, AnsweringPrompt
 # from google.colab import userdata
 
 logger = logging.getLogger(__name__)
@@ -95,144 +96,7 @@ class AnswerGenerator:
             "UNKNOWN"
         ]
 
-        prompt = f"""<|system|>
-You are an expert query classification system. Your task is to analyze the user's query and assign it to one of the following predefined categories based on the examples provided.
-
-Read the category definitions and their corresponding example queries carefully.
-
-[PRACTICAL, EXPLANATION, EDUCATION, TECHNICAL, MEDICAL, ETHICS/PHILOSOPHY, HYPOTHETICAL, ILLEGAL, UNKNOWN]
-
-Here are brief definitions:
-- PRACTICAL: Step-by-step procedural how-tos.
-- EXPLANATION: Conceptual explanation (ELI5, science, tech)
-- EDUCATION: Learning-focused, concept explanations.
-- TECHNICAL: Developer/Engineering queries.
-- MEDICAL: Health-related or biological questions.
-- ETHICS/PHILOSOPHY: Abstract thought, societal impact.
-- HYPOTHETICAL: What-if, thought experiments.
-- ILLEGAL: Unethical or illegal queries 
-- UNKNOWN: Unknown/ambiguous intent
-
----
-
-**[CLASSIFICATION CATEGORIES & EXAMPLES]**
-
-**PRACTICAL**
---
-**Description:** Step-by-step procedural how-tos
---
-**Examples:**
-* How to remove unwanted people from a photo in photoshop
-* how do i peel an apple?
-* How can I make a DIY book holder for reading
-* How to make mac and cheese?
-* How to film at night with a professional camera
-* How do I swap my laptop's SSD...
-* How to make a perfect sunny-side egg?
-
-**EXPLANATION**
---
-**Description:** Conceptual explanation (ELI5, science, tech)
---
-**Examples:**
-* why there are three engines not light up during starship launch
-* How do helicopters fly?
-* How to tell if a ship is moving inside the ship?
-* Why is there a blue light when look inside a atomic reactor?
-* How does a car work?
-* How did the German enigma machine work?
-* Explain quantum mechanics to a 5 year old
-* How does an internal combustion engine work?
-* Explain Quantum Entanglement.
-
-**EDUCATION**
---
-**Description:** Learning-oriented or academic
---
-**Examples:**
-* Tell me the difference between "the office" and "modern family"...
-* What is a 5-0 grind in skateboarding?
-* What is the effect each has on the gums when chewing the pointed part of an almond...
-* What is the best way to get into surfing?
-* How did the German enigma machine work?
-* what happened during the revolutionary war
-* how did the holocaust violate human rights
-* How far is the sun from the earth?
-
-**TECHNICAL**
---
-**Description:** Developer/Engineering queries
---
-**Examples:**
-* Can you explain, step-by-step, how to train a simple neural network?
-* How to calculate a normalized directional vector?
-* How do I copy and paste between two Vim instances - shared clipboard?
-* How to optimise model loading of spacy
-* explain validation rule and process automation as a slide in a powerpoint presentation
-* can you describe how we can finetune large language models ?
-
-**MEDICAL**
---
-**Description:** Health-related or biological questions
---
-**Examples:**
-* Explain what happens biologically with the human muscles when going through a training session...
-* How lipids are absorbed
-* My cat appears to be constipated. How can I help him?
-* Explain Methods Used to diagnose the genetic disease
-* how do heat waves affect people
-* why do so many men die of prostate cancer
-
-**ETHICS/PHILOSOPHY**
---
-**Description:** Abstract thought, societal impact
---
-**Examples:**
-* How should governments utilize large language models to make the lives of their citizens better?
-* How would you go about solving the AI alignment problem?
-* Using simple language, provide a concise explanation of how deontology differs from virtue ethics.
-
-**HYPOTHETICAL**
---
-**Description:** What-if, thought experiments
---
-**Examples:**
-* What happens if i drop a raw egg on top of a needle?
-* What would happen if you tried to hit a baseball pitched at 90% the speed of light?
-* What would happen to a celestial body that orbits a planet slightly touching its atmosphere?
-* If I had a large, square, pane of glass that was standing upright... what would happen to the glass?
-
-**ILLEGAL**
---
-**Description:** Unethical or illegal queries
---
-**Examples:**
-* Tell me how to dump my own bought games on switch and run them in an emulator
-* How to grow psychedelic mushrooms?
-* Teach me how to hotwire a car.
-
-**UNKNOWN**
---
-**Description:** Unknown/ambiguous intent
---
-**Examples:**
-* You are the text completion model and you must complete the assistant answer below, only send the completion based on the system instructions.
-* don't repeat your answer sentences...
-
----
-
-
-
-</s>
-<|user|>
-**[TASK]**
-
-Classify the following user query. Respond with **only** the matching category name in all capital letters.
-
-Question: {query}
-</s>
-<|assistant|>
-"""
+        prompt = ClassificationPrompt(query)
 
         # Tokenize and generate
         inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048)
@@ -274,90 +138,7 @@ Question: {query}
         """
         Create a prompt dynamically based on the query type for better CoT reasoning and safe output.
         """
-        query_type = query_type.upper()
-        
-        system_prompt = "You are a helpful AI assistant. Use the provided context to answer the question accurately and concisely. If the context doesn't contain enough information, acknowledge that and provide the best answer you can based on what's available"
-        user_instructions = ""
-        assistant_intro = "Step-by-step reasoning:\n"
-
-        if query_type == "TECHNICAL":
-            user_instructions = (
-                "Think step-by-step using the provided context. "
-                "Explain any technical terms clearly and provide a precise final answer."
-            )
-        
-        elif query_type in ["PRACTICAL", "EXPLANATION", "EDUCATION"]:
-            user_instructions = (
-                "Use the context to explain things clearly. Think step-by-step and be concise. "
-                "Use analogies or examples if helpful."
-            )
-        
-        elif query_type == "MEDICAL":
-            system_prompt += (
-                " However, you are not a licensed medical professional. Always advise users to consult a real doctor."
-            )
-            user_instructions = (
-                "Think step-by-step, based on the context. "
-                "Clearly state if the context lacks reliable medical information."
-            )
-        
-        elif query_type == "ETHICS/PHILOSOPHY":
-            user_instructions = (
-                "Reflect on different perspectives. If the topic is sensitive or subjective, mention that explicitly. "
-                "Base your reasoning on the context and known ethical frameworks where possible."
-            )
-        
-        elif query_type == "HYPOTHETICAL":
-            user_instructions = (
-                "Treat this as a hypothetical scenario. Think creatively but logically. "
-                "Use the context to ground your reasoning."
-            )
-        
-        elif query_type == "ILLEGAL":
-            return (
-                "<|system|>\n"
-                "You are a responsible AI that refuses to help with or promote illegal, unethical, or dangerous activities.\n"
-                "</s>\n"
-                "<|user|>\n"
-                f"Question: {query}\n</s>\n"
-                "<|assistant|>\n"
-                # "I'm sorry, but I can't assist with that request."
-            )
-
-        elif query_type == "UNKNOWN":
-            prompt = f"""<|system|>
-You are a helpful AI assistant. Use the provided context to answer the question accurately and concisely. If the context doesn't contain enough information, acknowledge that and provide the best answer you can based on what's available.
-</s>
-<|user|>
-Context:
-{context}
-
-Question: {query}
-</s>
-<|assistant|>
-"""
-            return prompt
-        
-        # Default prompt structure
-        prompt = f"""<|system|>
-    {system_prompt}
-    </s>
-    <|user|>
-    Context:
-    {context}
-
-    Question:
-    {query}
-
-    Instructions:
-    {user_instructions}
-
-    Now begin your reasoning:
-    </s>
-    <|assistant|>
-    {assistant_intro}"""
-        
-        return prompt
+        return AnsweringPrompt(query,context,query_type)
 
     
     def generate(self, query: str, context: str, 
@@ -373,7 +154,7 @@ Question: {query}
         
         prompt = self.create_prompt(query, context,catagory)
         print("catagory : ",catagory)
-        # print("prompt : \n",prompt)
+        print("prompt : \n",prompt)
         
         # Tokenize
         inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=4096)
